@@ -11,6 +11,7 @@ from openai import (
 )
 
 from atlas.error import InvalidAPIKeyError, MissingAPIKeyError
+from atlas.prompts import ASSISTANT_INITIAL_PROMPT, SYSTEM_PROMPT
 from atlas.settings import MAX_COMPLETION_TOKENS, TEMPERATURE
 
 logger = logging.getLogger(__name__)
@@ -22,7 +23,16 @@ class AtlasGuide:
             raise MissingAPIKeyError()
 
         self.client: OpenAI = OpenAI(api_key=api_key)
-        self.conversation: list[dict[str, str]] = []
+        self.conversation: list[dict[str, str]] = self._build_initial_conversation()
+    
+    def _build_initial_conversation(self) -> list[dict[str, str]]:
+        return [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "assistant", "content": ASSISTANT_INITIAL_PROMPT},
+        ]
+
+    def _reset(self) -> None:
+        self.conversation = self._build_initial_conversation()
 
     def _get_response(self) -> str | None:
         try:
@@ -50,6 +60,9 @@ class AtlasGuide:
 
             if query.lower() == "quit" or not query:
                 break
+            elif query.lower() == "reset":
+                self._reset()
+                continue
 
             user_msg = {"role": "user", "content": query}
             self.conversation.append(user_msg)
