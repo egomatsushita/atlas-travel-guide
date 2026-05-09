@@ -1,0 +1,15 @@
+[project]
+name = "atlas-travel-guide"
+version = "0.1.0"
+description = "Conversational travel assistant for planning trips and exploring destinations with AI"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "openai>=2.36.0",
+    "python-dotenv>=1.2.2",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.12",
+]
