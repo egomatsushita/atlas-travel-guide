@@ -2,12 +2,14 @@ import os
 
 from openai import OpenAI
 
+from atlas.error import MissingAPIKeyError
+
 
 class AtlasGuide:
     def __init__(self):
         api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
-            raise EnvironmentError("OPENAI_API_KEY is not set.")
+            raise MissingAPIKeyError()
 
         self.client = OpenAI(api_key=api_key)
         self.conversation: list[dict[str, str]] = []
