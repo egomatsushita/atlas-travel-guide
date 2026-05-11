@@ -12,13 +12,14 @@ from openai import (
 
 from atlas.error import InvalidAPIKeyError, MissingAPIKeyError
 from atlas.prompts import ASSISTANT_INITIAL_PROMPT, SYSTEM_PROMPT
-from atlas.settings import MAX_COMPLETION_TOKENS, TEMPERATURE
 
 logger = logging.getLogger(__name__)
 
 
 class AtlasGuide:
     _SEPARATOR = "-" * 90
+    _TEMPERATURE = 0
+    _MAX_COMPLETION_TOKENS = 1000
 
     def __init__(self):
         api_key = os.getenv("OPENAI_API_KEY")
@@ -29,24 +30,35 @@ class AtlasGuide:
         self.conversation: list[dict[str, str]] = self._build_initial_conversation()
 
     def _build_initial_conversation(self) -> list[dict[str, str]]:
+        """Return the initial conversation with system and assistant prompts."""
         return [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "assistant", "content": ASSISTANT_INITIAL_PROMPT},
         ]
 
     def _reset(self) -> None:
+        """Reset the conversation to its initial state."""
         self.conversation = self._build_initial_conversation()
         self._print_reset()
 
     def _get_response(self) -> str | None:
+        """Stream a response from the API and return the full content."""
         try:
-            response = self.client.chat.completions.create(
+            response = None
+            stream = self.client.responses.create(
                 model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-                temperature=TEMPERATURE,
-                max_completion_tokens=MAX_COMPLETION_TOKENS,
-                messages=self.conversation,
+                temperature=self._TEMPERATURE,
+                max_output_tokens=self._MAX_COMPLETION_TOKENS,
+                input=self.conversation,
+                stream=True,
             )
-            return response.choices[0].message.content
+            print("\n  Atlas → ", end="")
+            for event in stream:
+                if event.type == "response.output_text.delta":
+                    print(event.delta, end="", flush=True)
+                if event.type == "response.completed":
+                    response = event.response.output_text
+            return response
         except AuthenticationError:
             raise InvalidAPIKeyError()
         except RateLimitError:
@@ -59,6 +71,7 @@ class AtlasGuide:
             logger.error("API error %s: %s", e.status_code, e.message)
 
     def _print_welcome(self) -> None:
+        """Print the branded welcome message."""
         print(f"\n{self._SEPARATOR}")
         print("  Horizon & Co. Expeditions")
         print(f"{self._SEPARATOR}")
@@ -71,16 +84,19 @@ class AtlasGuide:
         print(f"\n{self._SEPARATOR}\n")
 
     def _print_farewell(self) -> None:
+        """Print the branded farewell message."""
         print(f"\n{self._SEPARATOR}")
         print("  Thank you for traveling with Horizon & Co. Expeditions.")
         print(f"{self._SEPARATOR}\n")
 
     def _print_reset(self) -> None:
+        """Print the conversation reset message."""
         print(f"\n{self._SEPARATOR}")
-        print(f"Conversation reset. {ASSISTANT_INITIAL_PROMPT}")
+        print("  Starting fresh! Where would you like to explore next?")
         print(f"{self._SEPARATOR}\n")
 
     def run_chat(self) -> None:
+        """Run the interactive chat loop."""
         self._print_welcome()
         while True:
             query = input("\n  You → ").strip()
@@ -99,5 +115,4 @@ class AtlasGuide:
             if response is not None:
                 assistant_msg = {"role": "assistant", "content": response}
                 self.conversation.append(assistant_msg)
-                print(f"\n  Atlas → {response}\n")
-                print(self._SEPARATOR)
+                print(f"\n\n{self._SEPARATOR}")
