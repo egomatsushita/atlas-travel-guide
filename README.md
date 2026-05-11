@@ -2,6 +2,8 @@
 
 A conversational travel assistant for planning trips and exploring destinations, powered by OpenAI. Atlas acts as an expert guide for the fictional tourism company **Horizon & Co. Expeditions**.
 
+![Atlas Chat](.github/assets/atlas-chat.gif)
+
 ## Features
 
 - Conversational chat loop with context memory
